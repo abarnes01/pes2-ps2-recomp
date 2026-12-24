@@ -146,6 +146,19 @@ In `data\switches.txt` (used at the next start):
 
 - `PS2_SHOW_REPEATS=1`: hand every picture to the screen, also the ones that are the same as before
 
+## Optional mods
+
+Both are off by default. Open `data/keys.ini` in the game folder with a text editor, change the line, and start the game again.
+
+| Line in `keys.ini` | Does |
+|---|---|
+| `button_icons = steamdeck` | the game's help lines show A, B, X, Y and the Steam Deck's symbols for View and Menu instead of the PS2 buttons. L1, R1, L2 and R2 are the same on both. The pictures are our own drawings. `playstation` switches it off |
+| `real_names = on` | the Dutch national squad gets its names instead of *Oranges025* and so on. We matched the 23 players by club, position, height and age |
+
+The game writes the names into its option file when you save one. `real_names = off` then leaves them as they are, and `real_names = original` puts the
+game's own names back. `data/mods/real-names.txt` holds the list; you can change it and add lines. Only the national squad is in it: other "Oranges"
+who play for clubs, and the altered names of some other teams, are as on the disc.
+
 ## When something goes wrong
 
 - **"This is not the European PS2 disc"**: the setup only knows SLES-51114.
@@ -169,6 +182,7 @@ In Git Bash:
 | | |
 |---|---|
 | `engine/` | [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp), a submodule at a fixed version |
+| `mods/` | the two optional mods: button pictures and the list of names |
 | `patches/` | our changes to it: starting from a game folder, steadier pictures, a fix in the translator, and one for the sound driver this game waits for at its start |
 | `setup/` | the source of `PES2 Setup.exe`; `scripts/build-setup.sh` builds it |
 | `scripts/make-game.sh` | what the setup runs |

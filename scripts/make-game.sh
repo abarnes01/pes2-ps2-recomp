@@ -70,6 +70,10 @@ fi
 # Code the build does not have is compiled while the game runs. On a Steam Deck in Gaming Mode that slowed matches down: only compile what is
 # really missing, with two processor threads. An install from before gets the lines too; a value the player wrote stays.
 for line in PS2_EE_LIVE_BG=0 PS2_EE_LIVE_BGJOBS=2; do grep -q "^${line%%=*}=" "$data/switches.txt" || printf '%s\n' "$line" >> "$data/switches.txt"; done
+# the optional mods (keys.ini switches them on); a names file the player changed stays
+mkdir -p "$data/mods/steam-deck-buttons"; cp -f "$root"/mods/steam-deck-buttons/*.png "$data/mods/steam-deck-buttons/"
+[ -f "$data/mods/real-names.txt" ] || cp "$root/mods/real-names.txt" "$data/mods/"
+if ! grep -q '^#* *button_icons' "$data/keys.ini"; then tail -n 7 "$root/settings/keys.ini" >> "$data/keys.ini"; fi
 touch "$data/entries.txt"
 if [ ! "$iso" -ef "$out/pes2.iso" ]; then
   # a hard link takes no extra space and leaves your image as it is; on another drive it is a copy

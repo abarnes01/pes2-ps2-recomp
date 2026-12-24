@@ -1,0 +1,27 @@
+# Real names for the Dutch national squad, which the game calls Oranges025 and so on. Used when keys.ini says: real_names = on
+# Your disc image is not changed. The game keeps the names in an option file you save; real_names = original puts its own back. You can add lines: what the game calls the player = the name you want
+# (letters without accents, digits, space, . - ' and at most 15 characters). The rest of the "Oranges" play for clubs only.
+table 017C4F4F 31 2174
+Oranges025 = van der Sar
+Oranges028 = Westerveld
+Oranges106 = Moens
+Oranges021 = Stam
+Oranges008 = Frank de Boer
+Oranges062 = van Bronckhorst
+Oranges019 = Reiziger
+Oranges048 = Hofland
+Oranges015 = Melchiot
+Oranges066 = Numan
+Oranges005 = Davids
+Oranges004 = Cocu
+Oranges037 = van Bommel
+Oranges051 = Bosvelt
+Oranges020 = Seedorf
+Oranges064 = Ronald de Boer
+Oranges045 = Bouma
+Oranges018 = Overmars
+Oranges011 = Kluivert
+Oranges038 = van Nistelrooy
+Oranges013 = Makaay
+Oranges010 = Hasselbaink
+Oranges065 = van Hooijdonk
