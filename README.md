@@ -96,21 +96,29 @@ Game Mode it fills the screen by itself.
 
 ## Controls
 
-A controller works as on the PS2. With keyboard and mouse:
+Controller, keyboard and mouse work at the same time. The buttons sit where they do on the PS2, so on an Xbox controller or a Steam Deck
+the bottom button (A) is Cross and the right one (B) is Circle. On a PlayStation controller, go by the PS2 column.
+This is the game's default setting; *Button Config.* in the setup menu before a match changes it.
 
-| Key | Does |
-|---|---|
-| WASD | left stick (move) |
-| Left mouse | R1 (dash) |
-| Right mouse | Triangle (through pass) |
-| Space, Enter | Cross (short pass, press) |
-| E, middle mouse | Circle (long pass, slide) |
-| F | Square (shoot) |
-| Left Shift / Q / R | L1 (change player) / L2 / R2 |
-| X / C | L3 / R3 |
-| Arrow keys | D-pad |
-| Esc | Start |
-| Tab | Select |
+| Does | PS2 | Xbox controller, Steam Deck | Keyboard and mouse |
+|---|---|---|---|
+| Move | Left stick, D-pad | Left stick, D-pad | WASD, arrow keys |
+| Short pass; in defence: press | Cross | A | Space, Enter |
+| Long pass, cross; in defence: slide | Circle | B | E, middle mouse |
+| Shoot; in defence: a team mate presses | Square | X | F |
+| Through pass; in defence: goalkeeper comes out | Triangle | Y | Right mouse |
+| Change player | L1 | LB / L1 | Left Shift |
+| Dash | R1 | RB / R1 | Left mouse |
+|  | L2 / R2 | LT / RT, L2 / R2 | Q / R |
+| Pause | Start | Menu | Esc |
+| Help in the menus | Select | View | Tab |
+
+On a controller, hold **Select (View)** and press **Start (Menu)** for the quick menu with picture, sound and key settings.
+
+**Steam Deck in Desktop Mode**: Steam may keep its desktop layout on, which types keys instead of being a controller: B is then Esc and opens the
+pause menu, and the sticks do nothing. Hold the ☰ button until the layout changes to Gamepad (hold it again to go back), or play in Gaming Mode.
+
+These keys belong to the program:
 
 | Key | Does |
 |---|---|
