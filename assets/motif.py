@@ -8,7 +8,6 @@ def background(x, y):
     u, v = (x - BX) * .8 + (y - BY) * .6, -(x - BX) * .6 + (y - BY) * .8
     for off, length, w in ((-.20, .50, .020), (-.07, .60, .026), (.07, .56, .022), (.20, .44, .016)):
         if -length < u < 0 and abs(v - off) < w * (1 + u / length): c = (255, 164, 28)
-    c = mix(c, (0, 0, 0), .34 * max(0, 1 - max(0, math.hypot(x - BX - .010, y - BY - .014) - R + .004) / .022))  # a small, light shadow
     return c
 # The ball is a real sphere: 12 pentagons and 20 hexagons (a truncated icosahedron), turned a little, lit from the upper left.
 def unit(v): l = math.sqrt(sum(c * c for c in v)); return tuple(c / l for c in v)
