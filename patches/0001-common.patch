@@ -472,7 +472,7 @@ index c7cb8ce..e688f26 100644
      g_switch = false;
      // the clock goes on from what the library call that led here has used of its slice, and comes back to it
 diff --git a/runtime/src/system.cpp b/runtime/src/system.cpp
-index 3199dc0..693ece1 100644
+index 3199dc0..4109a9b 100644
 --- a/runtime/src/system.cpp
 +++ b/runtime/src/system.cpp
 @@ -44,6 +44,7 @@
@@ -483,15 +483,24 @@ index 3199dc0..693ece1 100644
  #include <fstream>
  #include <cstdlib>
  #include <filesystem>
-@@ -400,6 +401,62 @@ void start_vblank_interrupts() {
+@@ -58,6 +59,7 @@
+ #include <map>
+ #include <mutex>
+ #include <string>
++#include <tuple>
+ #include <thread>
+ #include <vector>
+ #endif
+@@ -400,6 +402,70 @@ void start_vblank_interrupts() {
      kernel::on_vblank_start();
  }
  
 +// PS2_NAMES=<file>: other names for players, for a game that keeps them in a table of fixed places, in double-width letters (Shift-JIS).
-+// The file: "table <address> <bytes a place> <places>", then "<name in the game> = <name wanted>". Only memory changes, but a game may
++// The file: "table <address> <bytes a place> <places>", then "<name in the game> = <name wanted>",
++// or "@<place> <name in the game> = <name wanted>" for that place alone. Only memory changes, but a game may
 +// save its table: PS2_NAMES_BACK=1 puts the names of the game back.
 +void replace_names() {
-+    struct Table { std::uint32_t base = 0, step = 0, count = 0; std::vector<std::pair<std::string, std::string>> names; };
++    struct Table { std::uint32_t base = 0, step = 0, count = 0; std::vector<std::pair<std::string, std::string>> names; std::vector<std::tuple<std::uint32_t, std::string, std::string>> places; };
 +    static const Table table = [] {
 +        Table t;
 +        const std::string file = ps2::os::env("PS2_NAMES");
@@ -521,32 +530,39 @@ index 3199dc0..693ece1 100644
 +            if (std::sscanf(line.c_str(), "table %x %u %u", &t.base, &t.step, &t.count) == 3) continue;
 +            const auto equals = line.find('=');
 +            if (equals == std::string::npos) continue;
-+            const std::string from = wide(trim(line.substr(0, equals))), to = wide(trim(line.substr(equals + 1)));
++            unsigned at = 0; int used = 0;
++            const bool one = std::sscanf(line.c_str(), "@%u %n", &at, &used) == 1 && used > 0 && static_cast<std::size_t>(used) < equals;
++            if (!one) used = 0;
++            const std::string from = wide(trim(line.substr(used, equals - used))), to = wide(trim(line.substr(equals + 1)));
 +            if (from.empty() || to.empty() || from.size() >= t.step || to.size() >= t.step) std::fprintf(stderr, "[names] ignored: %s\n", trim(line).c_str());
++            else if (one && at >= t.count) std::fprintf(stderr, "[names] no such place: %s\n", trim(line).c_str());
++            else if (one) { const bool back = ps2::os::env("PS2_NAMES_BACK") == "1"; t.places.emplace_back(at, back ? to : from, back ? from : to); }
 +            else if (ps2::os::env("PS2_NAMES_BACK") == "1") t.names.emplace_back(to, from);
 +            else t.names.emplace_back(from, to);
 +        }
-+        if (!t.step || t.base >= kRamSize || t.count > (kRamSize - t.base) / t.step) t.names.clear();
-+        std::fprintf(stderr, "[names] %zu names from the file\n", t.names.size());
++        if (!t.step || t.base >= kRamSize || t.count > (kRamSize - t.base) / t.step) t.names.clear(), t.places.clear();
++        std::fprintf(stderr, "[names] %zu names from the file\n", t.names.size() + t.places.size());
 +        return t;
 +    }();
-+    if (table.names.empty() || g_frames % 25) return;
-+    for (std::uint32_t i = 0; i < table.count; ++i) {
++    if ((table.names.empty() && table.places.empty()) || g_frames % 25) return;
++    const auto swap = [](std::uint32_t i, const std::string &from, const std::string &to) {
 +        char *place = reinterpret_cast<char *>(g_ram) + table.base + i * table.step;
-+        if (!*place) continue;
-+        for (const auto &[from, to] : table.names) {
-+            if (std::memcmp(place, from.data(), from.size()) || place[from.size()]) continue;
-+            std::memset(place, 0, table.step);
-+            std::memcpy(place, to.data(), to.size());
-+            break;
-+        }
-+    }
++        if (std::memcmp(place, from.data(), from.size()) || place[from.size()]) return false;
++        std::memset(place, 0, table.step);
++        std::memcpy(place, to.data(), to.size());
++        return true;
++    };
++    for (const auto &[i, from, to] : table.places) swap(i, from, to);
++    if (table.names.empty()) return;
++    for (std::uint32_t i = 0; i < table.count; ++i)
++        for (const auto &[from, to] : table.names)
++            if (swap(i, from, to)) break;
 +}
 +
  void vblank() {
      ++g_frames;
      if (snapshot::speculating()) {
-@@ -511,6 +568,7 @@ void vblank() {
+@@ -511,6 +577,7 @@ void vblank() {
      quick::frame_check();
      apply_patches(false);
      track_words();

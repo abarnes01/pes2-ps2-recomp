@@ -77,8 +77,19 @@ fi
 for line in PS2_EE_LIVE_BG=0 PS2_EE_LIVE_BGJOBS=2; do grep -q "^${line%%=*}=" "$data/switches.txt" || printf '%s\n' "$line" >> "$data/switches.txt"; done
 # the optional mods (keys.ini switches them on); a names file the player changed stays
 mkdir -p "$data/mods/steam-deck-buttons"; cp -f "$root"/mods/steam-deck-buttons/*.png "$data/mods/steam-deck-buttons/"
-[ -f "$data/mods/real-names.txt" ] || cp "$root/mods/real-names.txt" "$data/mods/"
+names="$data/mods/real-names.txt"
+# the first list had only the Dutch squad and no "@" lines: the new one takes its place, the old one is kept beside it
+if [ -f "$names" ] && ! grep -q '^@' "$names"; then mv -f "$names" "$data/mods/real-names.old.txt"; fi
+[ -f "$names" ] || cp "$root/mods/real-names.txt" "$names"
 if ! grep -q '^#* *button_icons' "$data/keys.ini"; then tail -n 7 "$root/settings/keys.ini" >> "$data/keys.ini"; fi
+# What was ticked in the setup window: PES2_MODS holds "buttons", "names", both or nothing. Not set at all: keys.ini stays as it is.
+if [ -n "${PES2_MODS+x}" ]; then
+  case " $PES2_MODS " in *" buttons "*) icons=steamdeck ;; *) icons=playstation ;; esac
+  # names that were on may be in the player's option file: "original" puts the game's own back
+  case " $PES2_MODS " in *" names "*) real=on ;; *) if grep -qE '^real_names *= *(on|original)' "$data/keys.ini"; then real=original; else real=off; fi ;; esac
+  sed -i "s/^button_icons *=.*/button_icons = $icons/; s/^real_names *=.*/real_names = $real/" "$data/keys.ini"
+  echo "mods: button_icons = $icons, real_names = $real"
+fi
 touch "$data/entries.txt"
 if [ ! "$iso" -ef "$out/pes2.iso" ]; then
   # a hard link takes no extra space and leaves your image as it is; on another drive it is a copy

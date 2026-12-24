@@ -148,16 +148,20 @@ In `data\switches.txt` (used at the next start):
 
 ## Optional mods
 
-Both are off by default. Open `data/keys.ini` in the game folder with a text editor, change the line, and start the game again.
+Both are off unless you tick them in the setup, one by one. To change them later, open `data/keys.ini` in the game folder with a text editor, change the
+line, and start the game again.
 
 | Line in `keys.ini` | Does |
 |---|---|
 | `button_icons = steamdeck` | the game's help lines show A, B, X, Y and the Steam Deck's symbols for View and Menu instead of the PS2 buttons. L1, R1, L2 and R2 are the same on both. The pictures are our own drawings. `playstation` switches it off |
-| `real_names = on` | the Dutch national squad gets its names instead of *Oranges025* and so on. We matched the 23 players by club, position, height and age |
+| `real_names = on` | 834 players whose names the game had to change get their real ones: *Ronaldo* instead of *Radolno*, *van der Sar* instead of *Oranges025*. 26 national teams, clubs and the classic teams |
+
+We matched the players by number, position, height, age and club, by hand. Where we could not tell who is meant, the game's name stays: most of all in
+the squads of China, Slovakia, Bulgaria, Iran and Saudi Arabia, and for some club players. A few matches may be wrong. Corrections are welcome:
+`data/mods/real-names.txt` holds the list, one line a player. The names of teams are not changed.
 
 The game writes the names into its option file when you save one. `real_names = off` then leaves them as they are, and `real_names = original` puts the
-game's own names back. `data/mods/real-names.txt` holds the list; you can change it and add lines. Only the national squad is in it: other "Oranges"
-who play for clubs, and the altered names of some other teams, are as on the disc.
+game's own names back; the setup does that by itself when you take the tick away.
 
 ## When something goes wrong
 

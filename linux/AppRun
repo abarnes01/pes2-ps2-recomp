@@ -23,6 +23,19 @@ pick() { case $gui in zenity) env -u LD_PRELOAD zenity --file-selection --title=
   kdialog) env -u LD_PRELOAD kdialog --title "Choose your disc image of Pro Evolution Soccer 2 (SLES-51114)" --getopenfilename "$HOME" "*.iso *.ISO" 2> /dev/null ;; esac; }
 # the boot program's name is in the first sectors of a PS2 disc's file list
 # (counted, not grep -q: that ends early, which breaks the pipe and counts as a failure under pipefail)
+# The optional mods as a tick list, with what an earlier install uses. Prints "buttons", "names", both or nothing; fails when cancelled.
+pick_mods() {
+  local keys="$game/data/keys.ini" b=FALSE n=FALSE text="Optional mods. Tick the ones you want, or leave them all off to play the game as it was.
+You can change this later in data/keys.ini." tb="Steam Deck buttons: A, B, X, Y in the help lines" tn="Real player names: Ronaldo instead of Radolno"
+  grep -q '^button_icons *= *steamdeck' "$keys" 2> /dev/null && b=TRUE
+  grep -q '^real_names *= *on' "$keys" 2> /dev/null && n=TRUE
+  case $gui in
+    zenity) env -u LD_PRELOAD zenity --list --checklist --title="$title" --width=560 --height=320 --text="$text" --column="On" --column="id" --column="Mod" \
+      --hide-column=2 --print-column=2 --separator=" " --ok-label="Continue" "$b" buttons "$tb" "$n" names "$tn" 2> /dev/null ;;
+    kdialog) env -u LD_PRELOAD kdialog --title "$title" --checklist "$text" buttons "$tb" "$([ $b = TRUE ] && echo on || echo off)" names "$tn" "$([ $n = TRUE ] && echo on || echo off)" 2> /dev/null | tr -d '"'
+      return "${PIPESTATUS[0]}" ;;
+  esac
+}
 right_disc() { [ -f "$1" ] && [ "$(head -c 4194304 "$1" 2> /dev/null | LC_ALL=C grep -ac 'SLES_511\.14')" != 0 ]; }
 
 find_disc() {  # an image in the usual places (EmuDeck, RetroDECK), by its content
@@ -77,6 +90,7 @@ Choose the image in the next window."
   iso="$(readlink -f "$iso")"
   mkdir -p "$home"; free=$(df -Pk "$home" | awk 'NR==2 {print int($4 / 1048576)}')
   if [ ! -x "$game/PES2" ] && [ "$free" -lt 11 ]; then say error "There are only $free GB free in $home. The setup needs about 11 GB."; return 1; fi
+  if [ $gui != none ]; then local mods; mods="$(pick_mods)" || return 1; export PES2_MODS="$mods"; fi
   : > "$log"
   setsid bash -c "$(declare -f build system_sdl); home='${home//\'/\'\\\'\'}' app='${app//\'/\'\\\'\'}' game='${game//\'/\'\\\'\'}' version='$version'; build \"\$1\"" build "$iso" >> "$log" 2>&1 &
   local pid=$! result

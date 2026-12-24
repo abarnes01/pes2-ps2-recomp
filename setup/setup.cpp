@@ -14,9 +14,9 @@
 #include <thread>
 namespace fs = std::filesystem;
 
-enum { kIso = 100, kIsoPick, kOut, kOutPick, kShortcut, kBuild, kPlay };
+enum { kIso = 100, kIsoPick, kOut, kOutPick, kShortcut, kButtons, kNames, kBuild, kPlay };
 constexpr UINT kLine = WM_APP + 1, kDone = WM_APP + 2;
-HWND g_window, g_iso, g_out, g_shortcut, g_build, g_play, g_bar, g_status, g_log, g_iso_pick, g_out_pick;
+HWND g_window, g_iso, g_out, g_shortcut, g_buttons, g_names, g_build, g_play, g_bar, g_status, g_log, g_iso_pick, g_out_pick;
 HANDLE g_job;
 std::atomic<bool> g_busy{false};
 bool g_auto = false;
@@ -135,6 +135,21 @@ void make_shortcut(const fs::path &exe) {
     CoTaskMemFree(desktop);
 }
 
+// The two mod boxes show what the game in the chosen folder uses now; a new folder starts with both off.
+void read_mods() {
+    bool buttons = false, names = false;
+    if (FILE *f = _wfopen((fs::path(text_of(g_out)) / L"data/keys.ini").c_str(), L"r")) {
+        char line[512], value[32];
+        while (fgets(line, sizeof line, f)) {
+            if (sscanf(line, "button_icons = %31s", value) == 1) buttons = !strcmp(value, "steamdeck");
+            else if (sscanf(line, "real_names = %31s", value) == 1) names = !strcmp(value, "on");
+        }
+        fclose(f);
+    }
+    SendMessageW(g_buttons, BM_SETCHECK, buttons ? BST_CHECKED : BST_UNCHECKED, 0);
+    SendMessageW(g_names, BM_SETCHECK, names ? BST_CHECKED : BST_UNCHECKED, 0);
+}
+
 void start() {
     const std::wstring iso = text_of(g_iso), out = text_of(g_out);
     const wchar_t *problem = nullptr;
@@ -147,8 +162,14 @@ void start() {
         else MessageBoxW(g_window, problem, L"Pro Evolution Soccer 2 Setup", MB_OK | MB_ICONWARNING);
         return;
     }
+    if (!g_auto) {  // make-game.sh writes them into keys.ini; --auto passes on what the caller set
+        std::wstring mods;
+        if (SendMessageW(g_buttons, BM_GETCHECK, 0, 0) == BST_CHECKED) mods += L" buttons";
+        if (SendMessageW(g_names, BM_GETCHECK, 0, 0) == BST_CHECKED) mods += L" names";
+        SetEnvironmentVariableW(L"PES2_MODS", mods.empty() ? L"none" : mods.c_str());
+    }
     g_busy = true;
-    for (HWND h : {g_iso, g_out, g_iso_pick, g_out_pick, g_build, g_play}) EnableWindow(h, FALSE);
+    for (HWND h : {g_iso, g_out, g_iso_pick, g_out_pick, g_buttons, g_names, g_build, g_play}) EnableWindow(h, FALSE);
     std::thread(work, iso, out).detach();
 }
 
@@ -158,7 +179,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case kDone: {
         g_busy = false; g_result = static_cast<int>(w);
         if (g_auto) { PostQuitMessage(g_result); return 0; }
-        for (HWND c : {g_iso, g_out, g_iso_pick, g_out_pick, g_build}) EnableWindow(c, TRUE);
+        for (HWND c : {g_iso, g_out, g_iso_pick, g_out_pick, g_buttons, g_names, g_build}) EnableWindow(c, TRUE);
         const fs::path exe = fs::path(text_of(g_out)) / L"PES2.exe";
         if (w == 0) {
             if (SendMessageW(g_shortcut, BM_GETCHECK, 0, 0) == BST_CHECKED) make_shortcut(exe);
@@ -169,7 +190,7 @@ LRESULT CALLBACK proc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_COMMAND:
         if (HIWORD(w) != BN_CLICKED) break;
         if (LOWORD(w) == kIsoPick) { if (auto p = pick(false); !p.empty()) SetWindowTextW(g_iso, p.c_str()); }
-        else if (LOWORD(w) == kOutPick) { if (auto p = pick(true); !p.empty()) SetWindowTextW(g_out, (fs::path(p) / L"PES2").c_str()); }
+        else if (LOWORD(w) == kOutPick) { if (auto p = pick(true); !p.empty()) { SetWindowTextW(g_out, (fs::path(p) / L"PES2").c_str()); read_mods(); } }
         else if (LOWORD(w) == kBuild) start();
         else if (LOWORD(w) == kPlay) { const fs::path f = text_of(g_out); ShellExecuteW(h, L"open", (f / L"PES2.exe").c_str(), nullptr, f.c_str(), SW_SHOW); }
         return 0;
@@ -195,7 +216,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     WNDCLASSW wc{}; wc.lpfnWndProc = proc; wc.hInstance = instance; wc.lpszClassName = L"PES2Setup"; wc.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
     wc.hIcon = LoadIconW(instance, MAKEINTRESOURCEW(1)); wc.hCursor = LoadCursor(nullptr, IDC_ARROW); RegisterClassW(&wc);
     const DWORD style = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN;
-    RECT r{0, 0, px(620), px(500)}; AdjustWindowRect(&r, style, FALSE);
+    RECT r{0, 0, px(620), px(574)}; AdjustWindowRect(&r, style, FALSE);
     g_window = CreateWindowW(L"PES2Setup", L"Pro Evolution Soccer 2 Setup (unofficial fan project)", style, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, instance, nullptr);
     const auto font = [&](int size, int weight) { return CreateFontW(-MulDiv(size, g_scale, 72), 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, L"Segoe UI"); };
     HFONT normal = font(9, FW_NORMAL), big = font(18, FW_SEMIBOLD), bold = font(9, FW_SEMIBOLD);
@@ -211,13 +232,17 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show) {
     add(L"STATIC", L"Folder for the game", 0, 24, 144, 572, 18, 0, 0, bold);
     g_out = add(L"EDIT", g_auto ? argv[3] : (g_root / L"PES2").c_str(), WS_TABSTOP | ES_AUTOHSCROLL, 24, 164, 464, 24, kOut, WS_EX_CLIENTEDGE);
     g_out_pick = add(L"BUTTON", L"Browse...", WS_TABSTOP, 496, 163, 100, 26, kOutPick);
-    g_shortcut = add(L"BUTTON", L"Add a desktop shortcut", WS_TABSTOP | BS_AUTOCHECKBOX, 24, 200, 260, 22, kShortcut);
-    g_build = add(L"BUTTON", L"Build the game", WS_TABSTOP | BS_DEFPUSHBUTTON, 344, 200, 144, 32, kBuild);
-    g_play = add(L"BUTTON", L"Play", WS_TABSTOP | WS_DISABLED, 496, 200, 100, 32, kPlay);
-    g_status = add(L"STATIC", L"The first build takes a few minutes and needs about 7 GB of free space.", 0, 24, 244, 572, 20);
-    g_bar = add(PROGRESS_CLASSW, L"", 0, 24, 266, 572, 16); SendMessageW(g_bar, PBM_SETRANGE32, 0, 1000);
-    g_log = add(L"EDIT", L"", WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 24, 294, 572, 186, 0, WS_EX_CLIENTEDGE);
+    add(L"STATIC", L"Optional mods (you can change them later in data\\keys.ini)", 0, 24, 200, 572, 18, 0, 0, bold);
+    g_buttons = add(L"BUTTON", L"Steam Deck buttons: A, B, X, Y in the help lines", WS_TABSTOP | BS_AUTOCHECKBOX, 24, 220, 572, 22, kButtons);
+    g_names = add(L"BUTTON", L"Real player names: Ronaldo instead of Radolno", WS_TABSTOP | BS_AUTOCHECKBOX, 24, 242, 572, 22, kNames);
+    g_shortcut = add(L"BUTTON", L"Add a desktop shortcut", WS_TABSTOP | BS_AUTOCHECKBOX, 24, 274, 260, 22, kShortcut);
+    g_build = add(L"BUTTON", L"Build the game", WS_TABSTOP | BS_DEFPUSHBUTTON, 344, 274, 144, 32, kBuild);
+    g_play = add(L"BUTTON", L"Play", WS_TABSTOP | WS_DISABLED, 496, 274, 100, 32, kPlay);
+    g_status = add(L"STATIC", L"The first build takes a few minutes and needs about 7 GB of free space.", 0, 24, 318, 572, 20);
+    g_bar = add(PROGRESS_CLASSW, L"", 0, 24, 340, 572, 16); SendMessageW(g_bar, PBM_SETRANGE32, 0, 1000);
+    g_log = add(L"EDIT", L"", WS_VSCROLL | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL, 24, 368, 572, 186, 0, WS_EX_CLIENTEDGE);
     SendMessageW(g_log, EM_SETLIMITTEXT, 1 << 22, 0);
+    read_mods();
     EnableWindow(g_play, fs::exists(g_root / L"PES2/PES2.exe"));
     if (g_auto) { AttachConsole(ATTACH_PARENT_PROCESS); start(); } else ShowWindow(g_window, show);
     MSG msg;
