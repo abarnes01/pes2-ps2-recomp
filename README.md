@@ -34,7 +34,7 @@ This is an early version.
 | Two or more players | not tested yet |
 | Saving to the memory card | works: the option file is saved and loads again; league and Master League saves are not tested yet |
 | Quick save and quick load | saving and going back in the middle of a match works |
-| Steam Deck | an exhibition match holds 50 pictures a second at 2x resolution in Desktop Mode; Gaming Mode is not tested yet |
+| Steam Deck | played for almost five minutes in Gaming Mode at 2x resolution: full speed, with one short dip |
 | Other Linux PCs | not tested yet |
 
 Added to the original:
