@@ -52,7 +52,7 @@ You do not need Visual Studio, a PS2 BIOS or an emulator.
 ## Setup on Windows (once)
 
 1. Download `PES2-Recomp-Setup-...-windows.zip` from the
-   [Releases page](https://github.com/{{GITHUB}}/releases). The green "Code" button's zip does
+   [Releases page](https://github.com/abarnes01/pes2-ps2-recomp/releases). The green "Code" button's zip does
    not work, because it lacks the engine.
 2. Unpack the whole zip into a folder of your own, for example `C:\Games\PES2-Recomp`. Avoid `Program Files`.
 3. Start **PES2 Setup.exe**. Windows may warn about an unknown publisher, because the program is not signed: choose
@@ -72,7 +72,7 @@ To update, unpack the new version and run its setup with the same game folder. Y
 ## Setup on Steam Deck and Linux (once)
 
 1. In Desktop Mode, download `PES2-Recomp-...-linux-x86_64.AppImage` from the
-   [Releases page](https://github.com/{{GITHUB}}/releases) and put it somewhere permanent, for example
+   [Releases page](https://github.com/abarnes01/pes2-ps2-recomp/releases) and put it somewhere permanent, for example
    `~/Applications`.
 2. Right-click it > *Properties* > *Permissions*, and allow it to run as a program.
 3. Start it. It looks for your disc image in the usual places (EmuDeck, RetroDECK, Downloads) or asks you for it, then
@@ -153,8 +153,8 @@ In `data\switches.txt` (used at the next start):
 
 In Git Bash:
 
-    git clone --recurse-submodules https://github.com/{{GITHUB}}.git
-    cd {{GITHUB_NAME}}
+    git clone --recurse-submodules https://github.com/abarnes01/pes2-ps2-recomp.git
+    cd pes2-ps2-recomp
     powershell -ExecutionPolicy Bypass -File engine/scripts/portable.ps1   # Windows build tools, into engine/tools
     bash scripts/make-game.sh "/path/to/pes2.iso" "/path/to/PES2"
 
