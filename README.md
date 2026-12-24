@@ -28,12 +28,13 @@ This is an early version.
 
 | | |
 |---|---|
-| Menus, films, sound | {{TODO_MENUS}} |
-| {{TODO_FIRST_LEVEL}} | {{TODO_FIRST_LEVEL_RESULT}} |
-| Later parts | not tested yet |
-| Saving to the memory card | {{TODO_SAVING}} |
-| Quick save and quick load | {{TODO_QUICKSAVE}} |
-| Steam Deck | {{TODO_DECK}} |
+| Menus, films, sound | work: language choice, opening film, title, menus, team selection, match settings |
+| Exhibition match | the entrance scene and the first minutes of a match run at full speed; a whole match is not tested yet |
+| League, Cup, Master League, Training, Edit Mode | not tested yet |
+| Two or more players | not tested yet |
+| Saving to the memory card | works: the option file is saved and loads again; league and Master League saves are not tested yet |
+| Quick save and quick load | saving and going back in the middle of a match works |
+| Steam Deck | an exhibition match holds 50 pictures a second at 2x resolution in Desktop Mode; Gaming Mode is not tested yet |
 | Other Linux PCs | not tested yet |
 
 Added to the original:
@@ -57,8 +58,8 @@ You do not need Visual Studio, a PS2 BIOS or an emulator.
 3. Start **PES2 Setup.exe**. Windows may warn about an unknown publisher, because the program is not signed: choose
    *More info*, then *Run anyway*.
 4. Choose your disc image, and the folder where the game should go.
-5. Click **Build the game** and wait a few minutes. The setup checks the disc, downloads the build tools, translates and
-   compiles the game, and starts it once in the background as a practice run.
+5. Click **Build the game** and wait 7 minutes on a fast PC, longer on others. The setup checks the disc, downloads the build tools, translates and
+   compiles the game, and starts it twice in the background as a practice run.
 6. Click **Play**.
 
 From then on, start `PES2.exe` in the game folder. You can move that folder anywhere.
@@ -75,7 +76,7 @@ To update, unpack the new version and run its setup with the same game folder. Y
    `~/Applications`.
 2. Right-click it > *Properties* > *Permissions*, and allow it to run as a program.
 3. Start it. It looks for your disc image in the usual places (EmuDeck, RetroDECK, Downloads) or asks you for it, then
-   builds the game. This takes about 15 minutes on a Steam Deck: keep it plugged in and awake.
+   builds the game. This takes about 30 minutes on a Steam Deck: keep it plugged in and awake.
 4. The game starts. From then on, the same file starts it directly.
 
 It needs no password and changes nothing in the system. The game, your saves and your settings are in
@@ -99,14 +100,13 @@ A controller works as on the PS2. With keyboard and mouse:
 
 | Key | Does |
 |---|---|
-| WASD | left stick |
-| Mouse | pushes the right stick |
-| Left mouse | R1 |
-| Right mouse | Triangle |
-| Space, Enter | Cross |
-| E, middle mouse | Circle |
-| F | Square |
-| Left Shift / Q / R | L1 / L2 / R2 |
+| WASD | left stick (move) |
+| Left mouse | R1 (dash) |
+| Right mouse | Triangle (through pass) |
+| Space, Enter | Cross (short pass, press) |
+| E, middle mouse | Circle (long pass, slide) |
+| F | Square (shoot) |
+| Left Shift / Q / R | L1 (change player) / L2 / R2 |
 | X / C | L3 / R3 |
 | Arrow keys | D-pad |
 | Esc | Start |
@@ -121,8 +121,8 @@ A controller works as on the PS2. With keyboard and mouse:
 
 ### Saving
 
-- **The game's own save**: {{TODO_WHERE_TO_SAVE}}. If the game asks to format the memory
-  card, say yes: it is a file of this program, `data/pes2.ps2`, not a real card.
+- **The game's own save**: the option file is offered at the first start and under *Game Options*; choose *Format and save* once. The memory
+  card is a file of this program, `data/pes2.ps2`, not a real card.
 - **Quick save**: F5 at any moment, F8 goes back to the newest one. A new version of this program may not load old quick
   saves, so use the game's own save for progress you want to keep.
 
@@ -130,7 +130,7 @@ A controller works as on the PS2. With keyboard and mouse:
 
 The `data` folder is in the game folder. In `data\keys.ini` (used as soon as you click back into the game):
 
-- `mouse_stick = right`: the stick the mouse pushes: `right`, `left` or `off`
+- `mouse_stick = off`: the stick the mouse pushes: `right`, `left` or `off`
 - `mouse_speed = 1`: higher is faster, for example `1.5`
 - `mouse_invert = y`: turns up and down round
 
@@ -142,7 +142,9 @@ In `data\switches.txt` (used at the next start):
 
 - **"This is not the European PS2 disc"**: the setup only knows SLES-51114.
 - **The setup stops**: the last lines in its window say why. Start it again; it goes on where it stopped.
-- {{TODO_PICTURES_PER_SECOND}}
+- **50 pictures a second** are normal: this is the European version, and it runs at 50 Hz as on the PS2.
+- **A short pause the first time you reach a new part**: the game loads parts of its program from the disc while it runs. What the
+  setup did not see is translated at that moment, once.
 - **The game runs slowly**: press F1 and lower the resolution.
 - **Something looks or sounds wrong**: press F9 at that moment. The report goes to `data\reports`. It contains a picture
   and a copy of the game's memory, so **do not post the whole folder in public**; describe the problem instead.
@@ -159,7 +161,7 @@ In Git Bash:
 | | |
 |---|---|
 | `engine/` | [ps2-native-recomp](https://github.com/exoteric33/ps2-native-recomp), a submodule at a fixed version |
-| `patches/` | our changes to it: starting from a game folder, steadier pictures, a fix in the translator |
+| `patches/` | our changes to it: starting from a game folder, steadier pictures, a fix in the translator, and one for the sound driver this game waits for at its start |
 | `setup/` | the source of `PES2 Setup.exe`; `scripts/build-setup.sh` builds it |
 | `scripts/make-game.sh` | what the setup runs |
 | `linux/` | the AppImage's start script and its exact list of build tools |
