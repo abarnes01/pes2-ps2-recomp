@@ -1,0 +1,7 @@
+#!/bin/sh
+# clang++ with the headers and libraries of this folder, wherever it is. The C++ library goes into the program itself.
+here=$(dirname "$(readlink -f "$0")")
+root=$(dirname "$here")
+for gcc in "$root"/lib/gcc/x86_64-conda-linux-gnu/*; do :; done
+exec "$here/clang++-23" --target=x86_64-conda-linux-gnu --sysroot="$root/x86_64-conda-linux-gnu/sysroot" --gcc-install-dir="$gcc" -isystem "$root/include" \
+  -fuse-ld=lld -static-libstdc++ -static-libgcc -Wno-unused-command-line-argument "$@"

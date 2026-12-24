@@ -1,0 +1,20 @@
+# Game data, and code or programs made from it, must never be committed.
+*.iso
+*.bin
+*.cue
+*.chd
+*.elf
+*.irx
+S[CL][A-Z][A-Z]_[0-9]*
+*.ps2
+*.state
+*.inputs
+*.exe
+*.dll
+*.wav
+*.ppm
+/games/
+/generated/
+/build/
+/dist/
+/PES2/

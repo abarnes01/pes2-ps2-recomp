@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Pro Evolution Soccer 2 for Linux and Steam Deck. The first start builds the game from your own disc image, every later start plays it.
+# This AppImage contains nothing of the game. Everything it makes is in ~/.local/share/pes2-recomp:
+#   PES2/   the game, your saves and settings      source/, tools/   what built it
+#   --setup [image]   build again (saves stay)      other options go to the game, for example --window
+set -uo pipefail
+app="$(dirname "$(readlink -f "$0")")"
+home="${XDG_DATA_HOME:-$HOME/.local/share}/pes2-recomp"
+game="$home/PES2"; log="$home/setup.log"; title="Pro Evolution Soccer 2 (unofficial fan project)"
+version="$(cat "$app/version")"
+
+has() { command -v "$1" > /dev/null 2>&1; }
+gui=none
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then if has zenity; then gui=zenity; elif has kdialog; then gui=kdialog; fi; fi
+# Steam puts its overlay into every program it starts; the dialogs run without it
+say() { case $gui in zenity) env -u LD_PRELOAD zenity "--$1" --title="$title" --width=460 --no-markup --text="$2" 2> /dev/null ;;
+  kdialog) if [ "$1" = error ]; then env -u LD_PRELOAD kdialog --title "$title" --error "$2"; else env -u LD_PRELOAD kdialog --title "$title" --msgbox "$2"; fi 2> /dev/null ;;
+  *) echo "$2" >&2 ;; esac; }
+ask() { case $gui in zenity) env -u LD_PRELOAD zenity --question --title="$title" --width=460 --no-markup --ok-label="$2" --cancel-label="$3" --text="$1" 2> /dev/null ;;
+  kdialog) env -u LD_PRELOAD kdialog --title "$title" --yes-label "$2" --no-label "$3" --yesno "$1" 2> /dev/null ;;
+  *) return 1 ;; esac; }
+pick() { case $gui in zenity) env -u LD_PRELOAD zenity --file-selection --title="Choose your disc image of Pro Evolution Soccer 2 (SLES-51114)" --file-filter="PS2 disc image | *.iso *.ISO" 2> /dev/null ;;
+  kdialog) env -u LD_PRELOAD kdialog --title "Choose your disc image of Pro Evolution Soccer 2 (SLES-51114)" --getopenfilename "$HOME" "*.iso *.ISO" 2> /dev/null ;; esac; }
+# the boot program's name is in the first sectors of a PS2 disc's file list
+# (counted, not grep -q: that ends early, which breaks the pipe and counts as a failure under pipefail)
+right_disc() { [ -f "$1" ] && [ "$(head -c 4194304 "$1" 2> /dev/null | LC_ALL=C grep -ac 'SLES_511\.14')" != 0 ]; }
+
+find_disc() {  # an image in the usual places (EmuDeck, RetroDECK), by its content
+  local f
+  while IFS= read -r f; do right_disc "$f" && { printf '%s\n' "$f"; return 0; }; done < <(
+    for d in "$HOME" /run/media/*/* /run/media/*; do
+      for r in Emulation/roms/ps2 retrodeck/roms/ps2 roms/ps2 ROMs/ps2 Downloads; do [ -d "$d/$r" ] && find "$d/$r" -maxdepth 2 -iname '*pro*.iso' 2> /dev/null; done
+    done)
+  return 1
+}
+
+system_sdl() { [ "$({ ldconfig -p || /sbin/ldconfig -p; } 2> /dev/null | grep -c 'libSDL2-2\.0\.so\.0.*x86-64')" != 0 ]; }
+
+build() {  # prints "@step" lines and everything the tools say
+  set -e
+  local iso="$1"
+  mkdir -p "$home"
+  if [ "$(cat "$home/source/version" 2> /dev/null)" != "$version" ]; then
+    rm -rf "$home/source" "$home/source.new"
+    mkdir "$home/source.new"; cp -r "$app/source/." "$home/source.new/"; chmod -R u+w "$home/source.new"
+    printf '%s\n' "$version" > "$home/source.new/version"; mv "$home/source.new" "$home/source"
+  fi
+  if ! cmp -s "$app/tools.lock" "$home/tools/tools.lock"; then
+    echo "@step 0 Downloading the build tools (about 375 MB, once)"
+    rm -rf "$home/tools" "$home/download"
+    MAMBA_ROOT_PREFIX="$home/download" "$app/micromamba" create -y -q --no-rc -p "$home/tools" -f "$app/tools.lock"
+    rm -rf "$home/download"
+    cp "$app/clang-wrapper" "$home/tools/bin/ours-clang++"; chmod +x "$home/tools/bin/ours-clang++"
+    cp "$app/tools.lock" "$home/tools/tools.lock"
+  fi
+  export PATH="$home/tools/bin:$PATH" CXX="$home/tools/bin/ours-clang++"
+  system_sdl || export LD_LIBRARY_PATH="$home/tools/lib"  # for the practice run
+  nice -n 5 bash "$home/source/scripts/make-game.sh" "$iso" "$game"
+}
+
+setup() {
+  local iso="${1:-}" free
+  if [ -z "$iso" ]; then
+    if iso="$(find_disc)"; then
+      ask "The game has to be built once from your own disc image. This takes about 10 to 20 minutes on a Steam Deck, and needs internet and about 11 GB of free space.
+
+Found: $iso" "Build the game" "Choose another file" || iso="$(pick)"
+    else
+      say info "The game has to be built once from your own disc image of the European PS2 version (SLES-51114). This takes about 10 to 20 minutes on a Steam Deck, and needs internet and about 11 GB of free space.
+
+Choose the image in the next window."
+      iso="$(pick)"
+    fi
+  fi
+  [ -n "$iso" ] || return 1
+  if ! right_disc "$iso"; then say error "This is not the European PS2 disc of Pro Evolution Soccer 2 (SLES-51114). Other releases of the game do not work."; return 1; fi
+  iso="$(readlink -f "$iso")"
+  mkdir -p "$home"; free=$(df -Pk "$home" | awk 'NR==2 {print int($4 / 1048576)}')
+  if [ ! -x "$game/PES2" ] && [ "$free" -lt 11 ]; then say error "There are only $free GB free in $home. The setup needs about 11 GB."; return 1; fi
+  : > "$log"
+  setsid bash -c "$(declare -f build system_sdl); home='${home//\'/\'\\\'\'}' app='${app//\'/\'\\\'\'}' game='${game//\'/\'\\\'\'}' version='$version'; build \"\$1\"" build "$iso" >> "$log" 2>&1 &
+  local pid=$! result
+  if [ $gui = zenity ]; then
+    progress "$pid" | env -u LD_PRELOAD zenity --progress --title="$title" --width=520 --auto-close --text="Starting" 2> /dev/null
+    if kill -0 "$pid" 2> /dev/null && ! grep -q '^@step 6' "$log"; then kill -TERM -- "-$pid" 2> /dev/null; wait "$pid" 2> /dev/null; return 1; fi  # Cancel
+  else tail -n +1 -f --pid="$pid" "$log"; fi
+  wait "$pid"; result=$?
+  if [ $result != 0 ]; then
+    say error "The setup did not finish. Starting it again goes on where it stopped.
+
+$(grep -v '^\[' "$log" | tail -n 6 | cut -c1-300)
+
+The whole log: $log"
+    return 1
+  fi
+}
+
+progress() {  # the log as percent and text for zenity, until the build ends
+  local line step=0 last=
+  while kill -0 "$1" 2> /dev/null; do
+    line="$(grep -a '^@step' "$log" | tail -n 1)"
+    if [ -n "$line" ] && [ "$line" != "$last" ]; then
+      last="$line"; step="${line#@step }"; step="${step%% *}"
+      case $step in 0) echo 2 ;; 1) echo 10 ;; 2) echo 14 ;; 3) echo 15 ;; 4) echo 85 ;; 5) echo 94 ;; esac
+      echo "# ${line#@step ? }"
+    fi
+    if [ "$step" = 3 ]; then
+      line="$(tail -c 3000 "$log" | grep -aoE '^\[[0-9]+/[0-9]+\]' | tail -n 1 | tr -d '[]')"
+      [ -z "$line" ] || [ "${line#*/}" -lt 50 ] || echo "# Building the game: ${line%/*} of ${line#*/} parts"
+      [ -z "$line" ] || [ "${line#*/}" -lt 200 ] || echo $((40 + 45 * ${line%/*} / ${line#*/}))
+    fi
+    sleep 1
+  done
+  echo 100
+}
+
+case "${1:-}" in
+  --setup) shift; setup "${1:-}" || exit 1; [ $gui = none ] || say info "The game is ready."; exit 0 ;;
+  --version) echo "$version"; exit 0 ;;
+esac
+[ -x "$game/PES2" ] || setup || exit 1
+[ -f "$game/pes2.iso" ] || { say error "pes2.iso is missing in $game. Start this AppImage with --setup to put it back."; exit 1; }
+# Steam's game mode shows one program at a time, so the game fills the screen there
+if [ $# = 0 ] && { [ -n "${GAMESCOPE_WAYLAND_DISPLAY:-}" ] || [ "${XDG_CURRENT_DESKTOP:-}" = gamescope ]; }; then set -- --fullscreen; fi
+system_sdl || export LD_LIBRARY_PATH="$home/tools/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+cd "$game" && exec ./PES2 "$@"

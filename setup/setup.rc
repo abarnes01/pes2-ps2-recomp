@@ -1,0 +1,3 @@
+#include <winuser.h>
+1 ICON "../assets/pes2.ico"
+1 RT_MANIFEST "setup.manifest"

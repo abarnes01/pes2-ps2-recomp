@@ -1,0 +1,20 @@
+# How scripts/make-game.sh builds this game.
+# explore: 0, or how many exploring runs the engine makes on each player's PC to find code the translator misses (slower setup)
+explore 0
+explore_frames 3600
+# the practice run after the first build: how long, and what it presses (frame:button) and pushes (frame:axis:value:frames)
+practice_frames 3000
+press 300:start
+press 330:cross
+press 600:start
+press 630:cross
+press 900:start
+press 930:cross
+press 1200:start
+press 1230:cross
+press 1500:start
+press 1530:cross
+press 1800:cross
+press 2030:cross
+axis 2100:ly:0:300
+axis 2300:rx:255:60

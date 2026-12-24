@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Pro Evolution Soccer 2 (unofficial)
+Comment=Fan-made native port; needs your own disc
+Exec=AppRun
+Icon=pes2
+Categories=Game;
+Terminal=false
