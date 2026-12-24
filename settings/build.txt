@@ -1,20 +1,85 @@
 # How scripts/make-game.sh builds this game.
-# explore: 0, or how many exploring runs the engine makes on each player's PC to find code the translator misses (slower setup)
+# explore: 0, or how many exploring runs the engine makes to find code the translator misses. This game loads much of its program from the
+# disc while it runs, one address per exploring run: the practice runs find all of it at once instead.
 explore 0
 explore_frames 3600
-# the practice run after the first build: how long, and what it presses (frame:button) and pushes (frame:axis:value:frames)
-practice_frames 3000
+# the practice runs after the first build: how many, how long, and what they press (frame:button) and push (frame:axis:value:frames)
+practice_runs 2
+practice_frames 7500
+# language, memory card, title, exhibition match, teams
 press 300:start
-press 330:cross
+press 375:cross
+press 450:start
+press 525:cross
 press 600:start
-press 630:cross
+press 675:cross
+press 750:start
+press 825:cross
 press 900:start
-press 930:cross
+press 975:cross
+press 1050:start
+press 1125:cross
 press 1200:start
-press 1230:cross
+press 1275:cross
+press 1350:start
+press 1425:cross
 press 1500:start
-press 1530:cross
-press 1800:cross
-press 2030:cross
-axis 2100:ly:0:300
-axis 2300:rx:255:60
+press 1575:cross
+press 1650:start
+press 1725:cross
+press 1800:start
+press 1875:cross
+press 1950:start
+press 2025:cross
+press 2100:start
+press 2175:cross
+press 2250:start
+press 2325:cross
+# match settings: to OK, then on
+press 3520:cross
+press 3620:cross
+# setup menu: Start the Match
+press 4000:up
+press 4060:cross
+# past the entrance scene (kick-off is about frame 5250), then passes
+press 4500:cross
+press 4580:cross
+press 4660:cross
+press 4740:cross
+press 4820:cross
+press 4900:cross
+press 4980:cross
+press 5060:cross
+press 5140:cross
+press 5220:cross
+press 5300:cross
+press 5380:cross
+press 5460:cross
+press 5540:cross
+press 5620:cross
+press 5700:cross
+press 5780:cross
+press 5860:cross
+press 5940:cross
+press 6020:cross
+press 6100:cross
+press 6180:cross
+press 6260:cross
+press 6340:cross
+press 6420:cross
+press 6500:cross
+press 6580:cross
+press 6660:cross
+press 6740:cross
+press 6820:cross
+press 6900:cross
+press 6980:cross
+press 7060:cross
+press 7140:cross
+press 7220:cross
+press 7300:cross
+press 7380:cross
+press 7460:cross
+axis 5600:lx:255:900
+axis 6600:ly:0:300
+axis 6900:lx:0:600

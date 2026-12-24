@@ -23,8 +23,8 @@ py=python3; "$py" -c '' 2>/dev/null || py=python
 "$py" -I "$root/scripts/check_disc.py" "$iso"
 # settings/build.txt: how this game is explored and what the practice run presses. settings/entries.txt: addresses of code the
 # translator does not find by itself (numbers only, nothing of the game).
-explore=0; explore_frames=3600; practice_frames=3000; practice=()
-while read -r key value; do case "$key" in explore) explore="$value" ;; explore_frames) explore_frames="$value" ;; practice_frames) practice_frames="$value" ;;
+explore=0; explore_frames=3600; practice_frames=3000; practice_runs=1; practice=()
+while read -r key value; do case "$key" in explore) explore="$value" ;; explore_frames) explore_frames="$value" ;; practice_frames) practice_frames="$value" ;; practice_runs) practice_runs="$value" ;;
   press) practice+=(--press "$value") ;; axis) practice+=(--axis "$value") ;; esac; done < <(tr -d '\r' < "$root/settings/build.txt")
 mkdir -p "$game"
 if [ -s "$root/settings/entries.txt" ]; then { tr -d '\r' < "$root/settings/entries.txt"; [ ! -f "$game/entries.txt" ] || cat "$game/entries.txt"; } | sort -u > "$game/entries.new"; mv "$game/entries.new" "$game/entries.txt"; fi
@@ -33,14 +33,22 @@ if [ "$explore" != 0 ]; then options=(--rounds "$explore" --frames "$explore_fra
 echo "@step 3 Translating and building the game"
 bash "$root/scripts/build.sh" "$iso" "${options[@]}"
 
-# A short practice run records the vector programs the game builds while it runs; the second build has them.
+# Practice runs. They record the vector programs the game builds while it runs, and with PS2_EE_LIVE they also translate the code the game
+# loads from the disc on the way and note it in overlays/ and entries.txt; the build after each run has all of it. The first run waits for
+# those translations, so its menus come later than the presses expect; the second has them built in and gets into a match.
 echo "@step 4 Practice run"
-if [ -z "$(ls -A "$game/vu0" 2>/dev/null)" ]; then
-  run="$game/practice"; mkdir -p "$run"
-  PS2_VU0_RECORD="$game/vu0" PS2_VU_RECORD="$game/vu1" "$native/ps2run$ext" "$game/disc/SLES_511.14" --disc "$iso" --memcard "$run/card.ps2" \
-    --misses "$run/misses.txt" --frames "$practice_frames" "${practice[@]}" > "$run/log.txt" 2>&1 \
-    || echo "the practice run stopped early; the game still works, see $run/log.txt"
-  bash "$root/scripts/build.sh" "$iso" --no-explore
+run="$game/practice"
+if [ ! -f "$run/done" ]; then
+  mkdir -p "$run" "$game/overlays"
+  for ((i = 1; i <= practice_runs; i++)); do
+    echo "practice run $i of $practice_runs"
+    rm -f "$run/card.ps2"
+    PS2_EE_LIVE=1 PS2_VU0_RECORD="$game/vu0" PS2_VU_RECORD="$game/vu1" "$native/ps2run$ext" "$game/disc/SLES_511.14" --disc "$iso" --game-dir "$game" --memcard "$run/card.ps2" \
+      --misses "$run/misses.txt" --frames "$practice_frames" "${practice[@]}" > "$run/log$i.txt" 2>&1 \
+      || echo "practice run $i stopped early; the game still works, see $run/log$i.txt"
+    bash "$root/scripts/build.sh" "$iso" --no-explore
+  done
+  touch "$run/done"
 fi
 
 echo "@step 5 Making the game folder"

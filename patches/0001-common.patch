@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index 38eccfb..5da76ef 100644
+index 38eccfb..3da9f45 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -1168,6 +1168,10 @@ if(PS2_GENERATED)
@@ -14,7 +14,7 @@ index 38eccfb..5da76ef 100644
                  list(APPEND PS2_DLL_COPIES COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:SDL2::SDL2> $<TARGET_FILE_DIR:ps2run>)
              endif()
 diff --git a/cmake/pcsx2-gs.cmake b/cmake/pcsx2-gs.cmake
-index 508ef0c..2d7eea4 100644
+index 508ef0c..d6f4895 100644
 --- a/cmake/pcsx2-gs.cmake
 +++ b/cmake/pcsx2-gs.cmake
 @@ -24,6 +24,13 @@ if(WIN32)
@@ -32,7 +32,7 @@ index 508ef0c..2d7eea4 100644
      target_include_directories(ps2pcsx2gs_flags INTERFACE "${GSP}/3rdparty/vulkan/include" "${GSP}/shaderc/include")
      target_compile_definitions(ps2pcsx2gs_flags INTERFACE ENABLE_VULKAN)
 diff --git a/host/main.cpp b/host/main.cpp
-index 497a110..0d3255b 100644
+index 497a110..86bf771 100644
 --- a/host/main.cpp
 +++ b/host/main.cpp
 @@ -116,6 +116,29 @@ std::string disc_serial(const std::string &path) {
@@ -88,7 +88,7 @@ index 497a110..0d3255b 100644
      // the file itself and the saves go beside it. Any option after the name still works (--frames, --window, ...).
      ps2::disc::SelfBundleInfo bundle_info;
 diff --git a/host/ps2run.rc b/host/ps2run.rc
-index 4d7425d..d3356e0 100644
+index 4d7425d..25de75c 100644
 --- a/host/ps2run.rc
 +++ b/host/ps2run.rc
 @@ -1,4 +1,5 @@
@@ -99,7 +99,7 @@ index 4d7425d..d3356e0 100644
 +// ours: our own icon
 +1 ICON "../../assets/pes2.ico"
 diff --git a/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.cpp b/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.cpp
-index ef59c61..e6e96ef 100644
+index ef59c61..e3f8d93 100644
 --- a/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.cpp
 +++ b/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.cpp
 @@ -659,8 +659,17 @@ void GSRenderer::VSync(u32 field, bool registers_written, bool idle_frame)
@@ -121,7 +121,7 @@ index ef59c61..e6e96ef 100644
  	m_last_transfer_n = s_transfer_n;
  
 diff --git a/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.h b/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.h
-index 5f6f8d4..b3066ae 100644
+index 5f6f8d4..315e922 100644
 --- a/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.h
 +++ b/pcsx2-gs/pcsx2/GS/Renderers/Common/GSRenderer.h
 @@ -19,6 +19,7 @@ private:
@@ -171,7 +171,7 @@ index 908b077..0f53372 100644
  }
  
 diff --git a/pcsx2-gs/pcsx2/GS/Renderers/HW/GSRendererHW.cpp b/pcsx2-gs/pcsx2/GS/Renderers/HW/GSRendererHW.cpp
-index 98483f2..5e9b617 100644
+index 98483f2..1e03083 100644
 --- a/pcsx2-gs/pcsx2/GS/Renderers/HW/GSRendererHW.cpp
 +++ b/pcsx2-gs/pcsx2/GS/Renderers/HW/GSRendererHW.cpp
 @@ -170,6 +170,16 @@ GSTexture* GSRendererHW::GetOutput(int i, float& scale, int& y_offset)
@@ -222,7 +222,7 @@ index 3232ae2..823ea51 100644
  
  	InvalidateCachedState();
 diff --git a/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/GSDeviceVK.h b/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/GSDeviceVK.h
-index c245f34..3093f01 100644
+index c245f34..001a869 100644
 --- a/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/GSDeviceVK.h
 +++ b/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/GSDeviceVK.h
 @@ -30,7 +30,7 @@ class GSDeviceVK final : public GSDevice
@@ -235,7 +235,7 @@ index c245f34..3093f01 100644
  
  	struct OptionalExtensions
 diff --git a/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp b/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp
-index 77a3849..a420ead 100644
+index 77a3849..b0a6fb1 100644
 --- a/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp
 +++ b/pcsx2-gs/pcsx2/GS/Renderers/Vulkan/VKSwapChain.cpp
 @@ -327,8 +327,12 @@ bool VKSwapChain::CreateSwapChain()
@@ -266,7 +266,7 @@ index ce43ea6..51ee67e 100644
  	~VKSwapChain();
  
 diff --git a/recomp/codegen.cpp b/recomp/codegen.cpp
-index 79079ee..02422bd 100644
+index 79079ee..1872884 100644
 --- a/recomp/codegen.cpp
 +++ b/recomp/codegen.cpp
 @@ -374,6 +374,14 @@ private:
@@ -312,3 +312,19 @@ index 79079ee..02422bd 100644
      // Why the instruction i cannot be written in both its versions here; nullptr when it can (or is not switched).
      const char *refusal(const Insn &i, bool in_slot) const {
          const Toggle *t = switched(i.pc);
+diff --git a/runtime/src/iop/kernel.cpp b/runtime/src/iop/kernel.cpp
+index c7cb8ce..e688f26 100644
+--- a/runtime/src/iop/kernel.cpp
++++ b/runtime/src/iop/kernel.cpp
+@@ -510,7 +510,10 @@ std::uint32_t call_guest(std::uint32_t address, std::uint32_t a0, std::uint32_t
+     g_cpu.r[31] = g_return_stub;
+     g_cpu.pc = address;
+     g_cpu.npc = address + 4;
+-    std::int64_t guard = 50'000'000;
++    // Longer than the longest wait of a driver that ends by itself: libsd's handler for the end of a sound transfer asks for the ready bit up to
++    // 0x1000000 times (about 120 million cycles) when the chip was reset during the transfer, as Pro Evolution Soccer 2 does at its start.
++    // Given up at 50 million, the handler never told the driver that the transfer was over, and the game waited for it for ever.
++    std::int64_t guard = 400'000'000;
+     bool switch_wanted = g_switch;
+     g_switch = false;
+     // the clock goes on from what the library call that led here has used of its slice, and comes back to it
