@@ -27,7 +27,11 @@ explore=0; explore_frames=3600; practice_frames=3000; practice_runs=1; practice=
 while read -r key value; do case "$key" in explore) explore="$value" ;; explore_frames) explore_frames="$value" ;; practice_frames) practice_frames="$value" ;; practice_runs) practice_runs="$value" ;;
   press) practice+=(--press "$value") ;; axis) practice+=(--axis "$value") ;; esac; done < <(tr -d '\r' < "$root/settings/build.txt")
 mkdir -p "$game"
-if [ -s "$root/settings/entries.txt" ]; then { tr -d '\r' < "$root/settings/entries.txt"; [ ! -f "$game/entries.txt" ] || cat "$game/entries.txt"; } | sort -u > "$game/entries.new"; mv "$game/entries.new" "$game/entries.txt"; fi
+# The engine's build drops addresses of loaded code it has not seen yet, so on a fresh install the list goes in again before every build.
+add_entries() {
+  if [ -s "$root/settings/entries.txt" ]; then { tr -d '\r' < "$root/settings/entries.txt"; [ ! -f "$game/entries.txt" ] || cat "$game/entries.txt"; } | sort -u > "$game/entries.new"; mv "$game/entries.new" "$game/entries.txt"; fi
+}
+add_entries
 options=(--no-explore)
 if [ "$explore" != 0 ]; then options=(--rounds "$explore" --frames "$explore_frames"); for ((i = 1; i < ${#practice[@]}; i += 2)); do [ "${practice[i-1]}" != --press ] || options+=(--press "${practice[i]}"); done; fi
 echo "@step 3 Translating and building the game"
@@ -46,6 +50,7 @@ if [ ! -f "$run/done" ]; then
     PS2_EE_LIVE=1 PS2_VU0_RECORD="$game/vu0" PS2_VU_RECORD="$game/vu1" "$native/ps2run$ext" "$game/disc/SLES_511.14" --disc "$iso" --game-dir "$game" --memcard "$run/card.ps2" \
       --misses "$run/misses.txt" --frames "$practice_frames" "${practice[@]}" > "$run/log$i.txt" 2>&1 \
       || echo "practice run $i stopped early; the game still works, see $run/log$i.txt"
+    add_entries
     bash "$root/scripts/build.sh" "$iso" --no-explore
   done
   touch "$run/done"
