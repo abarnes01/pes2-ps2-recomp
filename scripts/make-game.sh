@@ -67,6 +67,9 @@ if [ ! -f "$data/switches.txt" ]; then
   cp "$root/settings/switches.txt" "$data/"
   [ $deck = 0 ] || sed -i 's/^PS2_GS_BLEND=.*/PS2_GS_BLEND=2/' "$data/switches.txt"
 fi
+# Code the build does not have is compiled while the game runs. On a Steam Deck in Gaming Mode that slowed matches down: only compile what is
+# really missing, with two processor threads. An install from before gets the lines too; a value the player wrote stays.
+for line in PS2_EE_LIVE_BG=0 PS2_EE_LIVE_BGJOBS=2; do grep -q "^${line%%=*}=" "$data/switches.txt" || printf '%s\n' "$line" >> "$data/switches.txt"; done
 touch "$data/entries.txt"
 if [ ! "$iso" -ef "$out/pes2.iso" ]; then
   # a hard link takes no extra space and leaves your image as it is; on another drive it is a copy
